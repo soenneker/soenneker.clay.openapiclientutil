@@ -21,13 +21,14 @@ public sealed class ClayOpenApiClientUtil : IClayOpenApiClientUtil
 
     public ClayOpenApiClientUtil(IClayOpenApiHttpClient httpClientUtil, IConfiguration configuration)
     {
-        _client = new AsyncSingleton<ClayOpenApiClient>(async token =>
+        _client = new AsyncSingleton<ClayOpenApiClient>((httpClientUtil, configuration), static async (state, token) =>
         {
-            HttpClient httpClient = await httpClientUtil.Get(token).NoSync();
+            var (clientProvider, config) = ((IClayOpenApiHttpClient, IConfiguration))state;
+            HttpClient httpClient = await clientProvider.Get(token).NoSync();
 
-            var apiKey = configuration.GetStringStrict("Clay:ApiKey");
-            string authHeaderName = configuration["Clay:AuthHeaderName"] ?? "clay-api-key";
-            string authHeaderValueTemplate = configuration["Clay:AuthHeaderValueTemplate"] ?? "{token}";
+            var apiKey = config.GetStringStrict("Clay:ApiKey");
+            string authHeaderName = config["Clay:AuthHeaderName"] ?? "clay-api-key";
+            string authHeaderValueTemplate = config["Clay:AuthHeaderValueTemplate"] ?? "{token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
