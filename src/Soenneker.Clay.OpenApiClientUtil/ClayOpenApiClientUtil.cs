@@ -28,8 +28,8 @@ public sealed class ClayOpenApiClientUtil : IClayOpenApiClientUtil
 
             var apiKey = config.GetStringStrict("Clay:ApiKey");
             string authHeaderName = config["Clay:AuthHeaderName"] ?? "clay-api-key";
-            string authHeaderValueTemplate = config["Clay:AuthHeaderValueTemplate"] ?? "{token}";
-            string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
+            string? template = config["Clay:AuthHeaderValueTemplate"];
+            string authHeaderValue = template is null ? apiKey : template.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
                 httpClient: httpClient);
